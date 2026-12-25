@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { renderContent, validateContent } from './content.mjs';
+const podcast = JSON.parse(await readFile(new URL('../src/data/episodes.json', import.meta.url)));
+const youtube = JSON.parse(await readFile(new URL('../src/data/youtube.json', import.meta.url)));
+test('published content and premiere previews render in separate groups', () => {
+  const html = renderContent(podcast, youtube);
+  for (const item of [...podcast.episodes, ...youtube.videos, ...youtube.shorts]) assert.ok(html.includes(item.url.replaceAll('&', '&amp;')));
+  const publishedSection = html.split('id="videos"')[1].split('premiere-note')[0];
+  for (const item of youtube.upcoming) assert.ok(!publishedSection.includes(item.url));
+  assert.ok(!html.includes('籌備中')); assert.ok(!html.includes('即將推出'));
+});
+test('invalid playback status and foreign or duplicate URLs fail the build', () => {
+  for (const mutate of [y => y.videos[0].status = 'upcoming', y => y.videos[0].url = 'https://example.com/watch', y => y.shorts[0] = y.videos[0]]) {
+    const bad = structuredClone(youtube); mutate(bad); assert.throws(() => validateContent(podcast, bad));
+  }
+});
+test('titles are escaped and matching audio/video links are associated exactly', () => {
+  const p = structuredClone(podcast), y = structuredClone(youtube);
+  p.episodes[0].title = '<test & "title">'; y.videos[0].title = p.episodes[0].title;
+  const html = renderContent(p, y); assert.ok(html.includes('&lt;test &amp; &quot;title&quot;&gt;')); assert.ok(!html.includes('<test'));
+  const feature = html.split('content-feature-copy')[1].split('</article>')[0]; assert.ok(feature.includes(y.videos[0].url));
+  y.videos[0].title = 'Different episode'; assert.ok(!renderContent(p, y).split('content-feature-copy')[1].split('</article>')[0].includes('觀看 YouTube'));
+});

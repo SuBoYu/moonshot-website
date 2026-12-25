@@ -1,6 +1,25 @@
 {
   "source": "https://feeds.soundon.fm/podcasts/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76.xml",
+  "checkedAt": "2026-12-25T02:41:18+00:00",
   "episodes": [
+    {
+      "title": "S2 EP03｜光電碩士如何轉向 AI？Chiao 一路走到 Tesla 的跨領域人生",
+      "url": "https://player.soundon.fm/p/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76/episodes/fcc836f2-ee58-4cb5-8581-bc6656eb3184",
+      "publishedAt": "2026-12-15",
+      "durationMinutes": 70
+    },
+    {
+      "title": "S2 EP02｜有些機會只開一次：Nash 的 Berkeley 交換與創業選擇",
+      "url": "https://player.soundon.fm/p/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76/episodes/e8d28d71-520e-4c7d-8235-e8e3cbc165d3",
+      "publishedAt": "2026-12-01",
+      "durationMinutes": 44
+    },
+    {
+      "title": "S2 EP01｜Moonshot 第二季回歸！和新 co-host Nash 去德州追 Starship",
+      "url": "https://player.soundon.fm/p/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76/episodes/a29e82c6-c596-4a32-8996-832d76d25ff7",
+      "publishedAt": "2026-11-17",
+      "durationMinutes": 41
+    },
     {
       "title": "EP41 灣區 Taiwan Demo Day 現場直擊：創業者在 AI 時代怎麼打仗？",
       "url": "https://player.soundon.fm/p/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76/episodes/e5456a83-7668-4315-935d-d649671ad51e",

@@ -1,0 +1,109 @@
+{
+  "channelId": "UCiNEkd8toUd14Welk7HLt5g",
+  "sources": {
+    "videos": "https://www.youtube.com/@moonshot_official/videos",
+    "shorts": "https://www.youtube.com/@moonshot_official/shorts"
+  },
+  "checkedAt": "2026-12-25T02:41:18+00:00",
+  "videos": [
+    {
+      "id": "ZCk2k-eANJA",
+      "title": "S2 EP03｜光電碩士如何轉向 AI？Chiao 一路走到 Tesla 的跨領域人生",
+      "url": "https://www.youtube.com/watch?v=ZCk2k-eANJA",
+      "status": "published",
+      "publishedAt": "2026-12-15",
+      "durationSeconds": 4180
+    },
+    {
+      "id": "x0s2J8Ravv4",
+      "title": "S2 EP02｜有些機會只開一次：Nash 的 Berkeley 交換與創業選擇",
+      "url": "https://www.youtube.com/watch?v=x0s2J8Ravv4",
+      "status": "published",
+      "publishedAt": "2026-12-01",
+      "durationSeconds": 2653
+    },
+    {
+      "id": "yWZ2L6K4LQ4",
+      "title": "親眼看 Starship 發射，真的像假的！德州追火箭全紀錄",
+      "url": "https://www.youtube.com/watch?v=yWZ2L6K4LQ4",
+      "status": "published",
+      "publishedAt": "2026-11-22",
+      "durationSeconds": 1068
+    },
+    {
+      "id": "Ya40FICfDpk",
+      "title": "飛到德州看 Starship，現場最震撼的竟然是聲音｜Moonshot S2 EP01",
+      "url": "https://www.youtube.com/watch?v=Ya40FICfDpk",
+      "status": "published",
+      "publishedAt": "2026-11-17",
+      "durationSeconds": 2435
+    },
+    {
+      "id": "IGQue8bkJ3o",
+      "title": "EP41 灣區 Taiwan Demo Day 現場直擊：創業者在 AI 時代怎麼打仗？",
+      "url": "https://www.youtube.com/watch?v=IGQue8bkJ3o",
+      "status": "published",
+      "publishedAt": "2026-03-30",
+      "durationSeconds": 2104
+    },
+    {
+      "id": "tZ48SE4s3f8",
+      "title": "EP40 我們回來了：AI 正在重寫創業、財富與人生選擇",
+      "url": "https://www.youtube.com/watch?v=tZ48SE4s3f8",
+      "status": "published",
+      "publishedAt": "2026-03-19",
+      "durationSeconds": 2043
+    }
+  ],
+  "shorts": [
+    {
+      "id": "VrlmfdVVTdU",
+      "title": "有自我覺察，就贏過 90% 的人？Chiao 談自我成長｜Moonshot EP03",
+      "url": "https://www.youtube.com/shorts/VrlmfdVVTdU",
+      "status": "published",
+      "publishedAt": "2026-12-17",
+      "durationSeconds": 56
+    },
+    {
+      "id": "FrMKIfPjPKg",
+      "title": "你的正職，不必框住你的人生｜Moonshot S2 EP02",
+      "url": "https://www.youtube.com/shorts/FrMKIfPjPKg",
+      "status": "published",
+      "publishedAt": "2026-12-09",
+      "durationSeconds": 79
+    },
+    {
+      "id": "pgqNf7EctnY",
+      "title": "沒有人認識你，反而更敢做自己｜Moonshot S2 EP02",
+      "url": "https://www.youtube.com/shorts/pgqNf7EctnY",
+      "status": "published",
+      "publishedAt": "2026-12-08",
+      "durationSeconds": 71
+    },
+    {
+      "id": "HiPhQ9Kjs40",
+      "title": "「反正就是要去啦！」為了人生清單第一名，我們飛到德州追火箭｜Moonshot #Shorts",
+      "url": "https://www.youtube.com/shorts/HiPhQ9Kjs40",
+      "status": "published",
+      "publishedAt": "2026-11-25",
+      "durationSeconds": 54
+    },
+    {
+      "id": "pmgc78twQaA",
+      "title": "飛到德州追 Starship！點火後 26.7 秒才聽到轟鳴聲｜Moonshot 第二季回歸 #Shorts",
+      "url": "https://www.youtube.com/shorts/pmgc78twQaA",
+      "status": "published",
+      "publishedAt": "2026-11-19",
+      "durationSeconds": 70
+    }
+  ],
+  "upcoming": [
+    {
+      "id": "nB1SwRzIs_E",
+      "title": "星艦從雲裡出現的那一刻，我們全看傻了｜德州追星艦 EP2",
+      "url": "https://www.youtube.com/watch?v=nB1SwRzIs_E",
+      "status": "upcoming",
+      "scheduledAt": "2026-12-25T04:00:00+00:00"
+    }
+  ]
+}

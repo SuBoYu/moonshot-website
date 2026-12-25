@@ -40,9 +40,9 @@ The earlier Sites prototype remains separate and is not automatically synchroniz
 
 ## Latest episodes
 
-The homepage combines the editorial moon cover with an upcoming rocket-episode feature and two published episode links. `src/data/episodes.json` is a reviewed snapshot of the official SoundOn RSS (resolved from Apple Podcasts show 1682741765). Episode title, date, duration and direct links are real feed metadata. It is not a live browser feed and does not update automatically.
+The homepage combines the pixel-space hero with a latest-content library for Podcast, long videos and Shorts. `src/data/episodes.json` is a reviewed snapshot of the official SoundOn RSS (resolved from Apple Podcasts show 1682741765). Episode title, date, duration and direct links are real feed metadata. It is not a live browser feed and does not update automatically.
 
-Refresh deliberately with `npm run episodes:update` (Python 3 and network access required), review the JSON diff, then run `npm run build`. Normal builds need no network or third-party packages. The build renders the episode cards, escapes feed text and validates dates, ordering and official-player URLs. The upcoming plan lives separately in `src/data/upcoming.json`, is clearly marked as in preparation with dates unconfirmed, and has a channel subscription CTA instead of a play link. No unpublished plans are presented as released episodes.
+Refresh with `npm run content:update` for Podcast, YouTube and Shorts together, or `npm run episodes:update` for Podcast only. Review the checked-in snapshots, then build. The latest-content library replaces the former rocket-planning feature; upcoming YouTube premieres are displayed separately from published content. See the content-update section below.
 
 ## Pixel mission-control design variant
 
@@ -82,3 +82,12 @@ The homepage and launch tracker share `src/shared/header.html` and `src/shared/h
 The shared header, page-footer wordmark, favicon, touch icon and social preview use the Moonshot brand kit v1. `src/brand-assets/` contains outlined SVG lockups (no font download needed), pixel-crescent icons and a warm-paper stacked-ink 1200×630 share card. Light and dark logos switch with the saved theme; the first visit defaults to dark. Visible wordmarks use lowercase `moonshot`, while page titles and accessible names remain “Moonshot 射月計畫”.
 
 Build metadata uses `https://moonshot-website-4b9.pages.dev` as the production origin. Set `SITE_URL` to the new HTTPS origin when a custom domain is adopted. The share card matches the warm social-account identity; its outlined SVG source is included as `src/brand-assets/social-card-warm.svg`. The same share-card design is used across pages with page-specific titles and descriptions. Production artwork is used directly; the AI application mockup is not shipped.
+
+
+## Latest Podcast, YouTube and Shorts
+
+The homepage and pixel variant share a content library built from `src/data/episodes.json` (six Podcast episodes) and `src/data/youtube.json` (six published long videos, up to six Shorts, plus separate premiere previews). Official titles, UTC publication dates, durations and direct links come from SoundOn RSS and the official Moonshot YouTube channel `UCiNEkd8toUd14Welk7HLt5g`. Premieres marked upcoming by YouTube are never listed as published videos. The former rocket-planning notice has been replaced by the latest Podcast feature; an exact matching YouTube title adds an optional video link.
+
+Run `npm run content:update`, review the two data snapshots, then `npm test` and `npm run build`. Builds use checked-in metadata and require no network. `npm run episodes:update` refreshes only the six RSS entries. Refreshing public YouTube HTML needs no API key; if YouTube changes its public page structure, owner, or playback availability, the updater fails before replacing the snapshots. Check the official pages and adjust the parser rather than inventing titles or dates. Live view counts are deliberately omitted. Thumbnails load lazily from YouTube; videos open on the official platform without embedded autoplay.
+
+Manual refresh remains the workflow; GitHub Actions is not enabled by this change.
