@@ -22,6 +22,19 @@ export function validateContent(podcast, youtube) {
     if (group.some((e, i) => i && e.publishedAt > group[i - 1].publishedAt)) throw Error('Content must be newest first');
   }
 }
+export function matchPodcastVideo(episode, videos) {
+  const exact = videos.filter(v => v.title === episode.title);
+  if (exact.length === 1) return exact[0];
+  const key = title => {
+    const season = title.match(/\bS(\d+)\s*EP\s*0*(\d+)/i);
+    if (season) return `${Number(season[1])}:${Number(season[2])}`;
+    const first = title.match(/\bEP\s*0*(\d+)/i);
+    return first ? `1:${Number(first[1])}` : null;
+  };
+  const id = key(episode.title);
+  const matches = id ? videos.filter(v => key(v.title) === id) : [];
+  return matches.length === 1 ? matches[0] : undefined;
+}
 export function renderContent(podcast, youtube) {
   validateContent(podcast, youtube);
   const featured = youtube.videos[0];
@@ -31,7 +44,7 @@ export function renderContent(podcast, youtube) {
   const card = (v, short = false) => `<a class="media-card${short ? ' media-short' : ''}" ${videoLink(v, short)} aria-haspopup="dialog"><div class="media-image">${image(v, short)}<span class="media-play" aria-hidden="true">▶</span><span class="media-duration">${duration(v.durationSeconds)}</span></div><div class="media-card-copy"><p class="media-meta"><time datetime="${v.publishedAt}">${date(v.publishedAt)}</time> · ${short ? 'Shorts' : 'YouTube'}</p><h4>${escape(v.title)}</h4><span class="media-action">${short ? '站內看短片' : '站內觀看'}</span></div></a>`;
   const audio = (e, i) => `<a class="podcast-item" ${podcastLink(i)}><span class="podcast-format" aria-hidden="true">◉</span><div><p class="media-meta"><time datetime="${e.publishedAt}">${date(e.publishedAt)}</time> · ${e.durationMinutes} 分鐘</p><h4>${escape(e.title)}</h4></div><span class="media-action">選擇平台</span></a>`;
   const more = (group, label, render) => group.length > 3 ? `<details class="media-more"><summary>查看更多${label}（${group.length - 3}）</summary>${render(group.slice(3))}</details>` : '';
-  const data = JSON.stringify({ episodes: podcast.episodes, videos: youtube.videos, shorts: youtube.shorts }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ episodes: podcast.episodes, episodeVideos: podcast.episodes.map(e => matchPodcastVideo(e, youtube.videos)?.id ?? null), videos: youtube.videos, shorts: youtube.shorts }).replace(/</g, '\\u003c');
   return `<section class="episodes wrap media-hub" id="episodes" aria-labelledby="episodes-heading">
     <div class="section-head"><div><div class="kicker">LATEST / KEEP EXPLORING</div><h2 id="episodes-heading">最近，我們在探索什麼？</h2></div><p>先看一段，再聊深一點。<br>用你喜歡的方式，加入這次探索。</p></div>
     <nav class="media-jumps" aria-label="內容分類"><a href="#videos">看完整影片</a><a href="#shorts">快速看 Shorts</a><a href="#podcasts">聽 Podcast</a></nav>

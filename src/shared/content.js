@@ -30,10 +30,12 @@
     if (index !== 'all' && !episode) return false;
     open(trigger, '選擇收聽平台');
     body.append(node('p', 'podcast-selected-title', episode ? episode.title : 'Moonshot 射月計畫'));
-    body.append(node('p', 'media-dialog-note', episode ? 'SoundOn 可直接開啟本集；其他平台會開啟節目頁，請選擇這一集收聽。' : '選擇你習慣的平台，前往 Moonshot 節目頁。'));
+    const youtube = episode ? videos.get(data.episodeVideos[Number(index)]) : null;
+    body.append(node('p', 'media-dialog-note', episode ? (youtube ? 'YouTube 可在本站觀看本集影像版；Spotify、Apple Podcasts 等平台會開啟節目頁。' : '選擇慣用的平台。YouTube 會開啟頻道頁；SoundOn 可直接開啟本集。') : '選擇你習慣的平台，前往 Moonshot 節目或頻道頁。'));
     const platforms = [
       ['Spotify', 'https://open.spotify.com/show/4ytjr50iW6kEt5bLUNmVwe', '節目頁'],
       ['Apple Podcasts', 'https://podcasts.apple.com/podcast/1682741765', '節目頁'],
+      ['YouTube', youtube ? youtube.url : 'https://www.youtube.com/@moonshot_official', youtube ? '站內觀看本集' : '頻道頁'],
       ['KKBOX', 'https://podcast.kkbox.com/tw/channel/-mO7bOBnQApXOhbmie', '節目頁'],
       ['SoundOn', episode ? episode.url : 'https://sndn.link/moonshot', episode ? '直接收聽本集' : '節目頁']
     ];
@@ -43,7 +45,13 @@
     for (const [name, url, destination] of platforms) {
       const a = link('', url, 'podcast-platform-option');
       a.append(node('strong', '', name), node('span', '', destination + (saved === name ? ' · 上次使用' : '')));
-      a.addEventListener('click', () => { try { localStorage.setItem('moonshot.podcastPlatform', name); } catch {} });
+      a.addEventListener('click', event => {
+        try { localStorage.setItem('moonshot.podcastPlatform', name); } catch {}
+        if (name === 'YouTube' && youtube && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          video({ dataset: { videoKey: youtube.id, videoKind: 'long' } });
+        }
+      });
       list.append(a);
     }
     body.append(list); show(); return true;

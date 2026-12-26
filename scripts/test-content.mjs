@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { renderContent, validateContent } from './content.mjs';
+import { renderContent, validateContent, matchPodcastVideo } from './content.mjs';
 const podcast = JSON.parse(await readFile(new URL('../src/data/episodes.json', import.meta.url)));
 const youtube = JSON.parse(await readFile(new URL('../src/data/youtube.json', import.meta.url)));
 test('published content and premiere previews render in separate groups', () => {
@@ -31,4 +31,16 @@ test('titles are safely escaped in HTML and embedded data', () => {
   assert.ok(html.includes('&lt;test &amp; &quot;title&quot;&gt;')); assert.ok(!html.includes('<test'));
   const data = html.match(/<script type="application\/json" id="media-content-data">([\s\S]*?)<\/script>/)[1];
   assert.equal(JSON.parse(data).videos[0].title, y.videos[0].title); assert.ok(!data.includes('</script>'));
+});
+
+test('Podcast video matching handles renamed season episodes and rejects ambiguous matches', () => {
+  const episode = { title: 'S2 EP01｜Moonshot 第二季回歸' };
+  const video = { title: '飛到德州看 Starship｜Moonshot S2 EP01', id: 'example0001' };
+  assert.equal(matchPodcastVideo(episode, [video]), video);
+  assert.equal(matchPodcastVideo(episode, [{ title: 'EP01 第一季' }]), undefined);
+  assert.equal(matchPodcastVideo(episode, [video, { ...video, id: 'example0002' }]), undefined);
+  const html = renderContent(podcast, youtube);
+  const payload = JSON.parse(html.match(/<script type="application\/json" id="media-content-data">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(payload.episodeVideos[0], 'ZCk2k-eANJA');
+  assert.equal(payload.episodeVideos[2], 'Ya40FICfDpk');
 });
