@@ -6,6 +6,9 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -14,10 +17,23 @@ FEED = 'https://feeds.soundon.fm/podcasts/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76.x
 CHANNEL = 'https://www.youtube.com/@moonshot_official'
 CHANNEL_ID = 'UCiNEkd8toUd14Welk7HLt5g'
 
+class MetadataUnavailable(ValueError):
+    """A temporary/incomplete upstream response, not proof of a different owner."""
+
+
 def fetch(url):
     request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'en-US,en;q=0.9'})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read().decode('utf-8')
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read().decode('utf-8')
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+        time.sleep(0.5 * (attempt + 1))
 
 def walk(node, key):
     if isinstance(node, dict):
@@ -58,23 +74,44 @@ def podcast_snapshot(text, checked):
 def video_metadata(video_id, short=False):
     if not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
         raise ValueError('Invalid video ID')
-    data = initial(fetch('https://www.youtube.com/watch?v=' + video_id), 'ytInitialPlayerResponse')
+    try:
+        text = fetch('https://www.youtube.com/watch?v=' + video_id)
+    except urllib.error.HTTPError as error:
+        if error.code == 429 or error.code >= 500:
+            raise MetadataUnavailable('Temporary YouTube HTTP response for ' + video_id) from error
+        raise ValueError('YouTube rejected video ' + video_id) from error
+    except (urllib.error.URLError, TimeoutError):
+        raise MetadataUnavailable('YouTube connection unavailable for ' + video_id)
+    try:
+        data = initial(text, 'ytInitialPlayerResponse')
+    except ValueError as error:
+        raise MetadataUnavailable('Incomplete YouTube page for ' + video_id) from error
     details = data.get('videoDetails', {})
     micro = data.get('microformat', {}).get('playerMicroformatRenderer', {})
     upcoming = details.get('isUpcoming', False)
-    if details.get('channelId') != CHANNEL_ID or not details.get('title'):
-        raise ValueError('Unexpected owner or missing metadata for ' + video_id)
+    owner = details.get('channelId')
     status = data.get('playabilityStatus', {}).get('status')
+    if owner and owner != CHANNEL_ID:
+        raise ValueError('Unexpected owner for ' + video_id)
+    if status in ('ERROR', 'UNPLAYABLE'):
+        raise ValueError('Video is not publicly available: ' + video_id)
+    if not owner or not details.get('title'):
+        raise MetadataUnavailable('Missing YouTube metadata for ' + video_id)
     if not upcoming and status != 'OK':
-        raise ValueError('Video is not publicly playable: ' + video_id)
+        raise MetadataUnavailable('YouTube playback metadata unavailable for ' + video_id)
     record = {'id': video_id, 'title': details['title'], 'url': 'https://www.youtube.com/' + ('shorts/' if short else 'watch?v=') + video_id, 'status': 'upcoming' if upcoming else 'published'}
     if upcoming:
         scheduled = micro.get('liveBroadcastDetails', {}).get('startTimestamp')
         if scheduled:
             record['scheduledAt'] = scheduled
     else:
-        published = dt.datetime.fromisoformat(micro['publishDate'].replace('Z', '+00:00')).astimezone(dt.timezone.utc)
-        record.update(publishedAt=published.date().isoformat(), durationSeconds=int(details['lengthSeconds']))
+        try:
+            published = dt.datetime.fromisoformat(micro['publishDate'].replace('Z', '+00:00')).astimezone(dt.timezone.utc)
+            duration = int(details['lengthSeconds'])
+            if duration < 1: raise ValueError('Missing duration')
+        except (KeyError, ValueError) as error:
+            raise MetadataUnavailable('Missing publication details for ' + video_id) from error
+        record.update(publishedAt=published.date().isoformat(), durationSeconds=duration)
     return record
 
 def youtube_snapshot(videos_text, shorts_text, checked):
@@ -83,27 +120,74 @@ def youtube_snapshot(videos_text, shorts_text, checked):
     for data in [videos_data, shorts_data]:
         if data.get('metadata', {}).get('channelMetadataRenderer', {}).get('externalId') != CHANNEL_ID:
             raise ValueError('Unexpected YouTube channel')
-    video_ids = []
+    video_ids, listing_titles, listed_published = [], {}, set()
     for node in walk(videos_data.get('contents', {}), 'lockupViewModel'):
-        if node.get('contentType') == 'LOCKUP_CONTENT_TYPE_VIDEO' and node.get('contentId') not in video_ids:
-            video_ids.append(node['contentId'])
-    # Support the older public channel renderer as well.
+        video_id = node.get('contentId')
+        if node.get('contentType') != 'LOCKUP_CONTENT_TYPE_VIDEO' or video_id in video_ids:
+            continue
+        video_ids.append(video_id)
+        listing_titles[video_id] = node.get('metadata', {}).get('lockupMetadataViewModel', {}).get('title', {}).get('content')
+        badges = [badge.get('text', '') for badge in walk(node.get('contentImage', {}), 'thumbnailBadgeViewModel')]
+        if any(re.fullmatch(r'\d+(?::\d{2}){1,2}', text) for text in badges) and not any(re.search(r'upcoming|scheduled|即將|首播預告', text, re.I) for text in badges):
+            listed_published.add(video_id)
     if not video_ids:
-        video_ids = [n['videoId'] for n in walk(videos_data.get('contents', {}), 'videoRenderer')]
-    short_ids = [n['onTap']['innertubeCommand']['reelWatchEndpoint']['videoId'] for n in walk(shorts_data.get('contents', {}), 'shortsLockupViewModel')]
+        for node in walk(videos_data.get('contents', {}), 'videoRenderer'):
+            video_id = node['videoId']; video_ids.append(video_id)
+            title = node.get('title', {})
+            listing_titles[video_id] = title.get('simpleText') or ''.join(r.get('text', '') for r in title.get('runs', []))
+            length = node.get('lengthText', {}).get('simpleText', '')
+            if re.fullmatch(r'\d+(?::\d{2}){1,2}', length) and not node.get('upcomingEventData'): listed_published.add(video_id)
+    short_ids = []
+    for node in walk(shorts_data.get('contents', {}), 'shortsLockupViewModel'):
+        video_id = node['onTap']['innertubeCommand']['reelWatchEndpoint']['videoId']
+        if video_id not in short_ids: short_ids.append(video_id)
+        listing_titles[video_id] = node.get('overlayMetadata', {}).get('primaryText', {}).get('content')
+        listed_published.add(video_id)
     if len(video_ids) < 3 or not short_ids:
         raise ValueError('Incomplete YouTube listing; existing snapshots preserved')
-    jobs = [(id, False) for id in video_ids[:7]] + [(id, True) for id in list(dict.fromkeys(short_ids))[:6]]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        records = list(pool.map(lambda job: video_metadata(*job), jobs))
-    videos = [r for r, job in zip(records, jobs) if not job[1] and r['status'] == 'published'][:6]
+    previous = {}
+    cached_path = ROOT / 'src/data/youtube.json'
+    if cached_path.exists():
+        cached = json.loads(cached_path.read_text())
+        if cached.get('channelId') == CHANNEL_ID:
+            for key in ['videos', 'shorts']:
+                for record in cached.get(key, []): previous[(record['id'], key == 'shorts')] = record
+    reused = []
+    def verified_metadata(job):
+        video_id, short = job
+        try:
+            return video_metadata(video_id, short)
+        except MetadataUnavailable as error:
+            cached = previous.get(job)
+            url = 'https://www.youtube.com/' + ('shorts/' if short else 'watch?v=') + video_id
+            # Reuse only a previously verified published record that still appears with the
+            # same title on the current official channel, with no upcoming badge.
+            if not (cached and cached.get('status') == 'published' and cached.get('url') == url
+                    and cached.get('title') == listing_titles.get(video_id) and video_id in listed_published
+                    and re.fullmatch(r'\d{4}-\d{2}-\d{2}', cached.get('publishedAt', ''))
+                    and isinstance(cached.get('durationSeconds'), int) and cached['durationSeconds'] > 0):
+                raise ValueError('Cannot verify new or changed video ' + video_id + '; existing snapshots preserved') from error
+            print('WARNING: Reusing previously verified metadata for ' + video_id + ' (current official listing matched)', file=sys.stderr)
+            reused.append(video_id)
+            return dict(cached)
+    # Avoid querying an unnecessary seventh archive video when six published items are already available.
+    jobs = [(id, False) for id in video_ids[:6]] + [(id, True) for id in short_ids[:6]]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        records = list(pool.map(verified_metadata, jobs))
+    videos = [r for r, job in zip(records, jobs) if not job[1] and r['status'] == 'published']
     shorts = [r for r, job in zip(records, jobs) if job[1] and r['status'] == 'published']
     upcoming = [r for r, job in zip(records, jobs) if not job[1] and r['status'] == 'upcoming']
+    for video_id in video_ids[6:10]:
+        if len(videos) >= 6: break
+        record = verified_metadata((video_id, False))
+        (upcoming if record['status'] == 'upcoming' else videos).append(record)
     if not videos or not shorts:
         raise ValueError('No published videos or Shorts; existing snapshots preserved')
     for group in [videos, shorts]:
         group.sort(key=lambda r: r['publishedAt'], reverse=True)
-    return {'channelId': CHANNEL_ID, 'sources': {'videos': CHANNEL + '/videos', 'shorts': CHANNEL + '/shorts'}, 'checkedAt': checked, 'videos': videos, 'shorts': shorts, 'upcoming': upcoming}
+    result = {'channelId': CHANNEL_ID, 'sources': {'videos': CHANNEL + '/videos', 'shorts': CHANNEL + '/shorts'}, 'checkedAt': checked, 'videos': videos, 'shorts': shorts, 'upcoming': upcoming}
+    if reused: result['reusedMetadataIds'] = sorted(reused)
+    return result
 
 def main():
     checked = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')

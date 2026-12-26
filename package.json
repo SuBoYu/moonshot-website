@@ -14,6 +14,7 @@
     "launches:update": "node scripts/update-launches.mjs",
     "test": "node --test scripts/test-*.mjs",
     "content:update": "python3 scripts/update-content.py",
-    "build:cloudflare": "npm run content:update && npm run build"
+    "build:cloudflare": "npm run content:update && npm run build",
+    "test:updater": "python3 -m unittest discover -s scripts -p 'test_update_content.py'"
   }
 }

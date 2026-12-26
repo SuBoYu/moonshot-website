@@ -8,7 +8,7 @@ Cloudflare Worker 每 6 小時呼叫 Pages Deploy Hook。Pages 從 main 取出�
 
 排程不是在每次上傳後立刻執行；通常最多等待約 6 小時，加上建置時間。網站程式維持 Git 管理，線上內容於建置時更新，因此 repo 中的資料快照不會每 6 小時產生 commit。
 
-抓取或驗證失敗時建置會中止，既有正式網站保持上一個成功部署的版本。YouTube 公開頁面結構或存取策略若變動，可能需要維護解析器。首播會重新檢查播放狀態，結束後自動進入已上架清單。
+若單支影片暫時缺少詳細資料，但仍以相同標題列在已驗證的官方頻道中，且 repo 已有核對過的已發布快照，程式可沿用該筆舊資料並在 build log 顯示 WARNING。長影片也必須仍有時長標示，不能把首播預告套成已發布。其他影片與 Podcast 繼續更新。真實頻道不符、明確不可用、新影片無法核對或標題變動時仍會中止建置，正式網站保持上一個成功部署的版本。YouTube 公開頁面結構或存取策略若變動，可能需要維護解析器。首播會重新檢查播放狀態，結束後自動進入已上架清單。
 
 ## 目前完成狀態
 
@@ -81,7 +81,7 @@ npx wrangler secret put PAGES_DEPLOY_HOOK
 - 若要完全恢復人工快照：另將 Pages build command 改回 `npm run build`。Cloudflare Pages 可將網站回復至已成功的舊部署。
 - Hook HTTP 4xx：在 Pages 重建 Hook 並重新設定 Worker secret。Hook 5xx／連線失敗：看 Worker log，下一個排程會再嘗試；不會自動重試同一次請求而製造多筆建置。
 - Worker 成功但網站不更新：先確認 Pages build command、main 分支、Pages build log 與成功部署狀態。不要只看 Worker 的成功 log。
-- YouTube 無法存取／頁面結構改變：`content:update` 會中止；修正來源解析後重建。不要在失敗時把空清單或未公開影片發布到正式站。
+- YouTube 個別影片暫時缺資料：先查看 `Reusing previously verified metadata` 警告及影片 ID；符合上面的嚴格條件才會沿用。新影片無法核對／整個頻道無法存取／頁面結構改變時，`content:update` 仍會中止；修正來源解析後重建。不要在失敗時把空清單或未公開影片發布到正式站。
 - Hook secret 不會過期輪換；若懷疑曝光，刪掉舊 Hook、建立新 Hook 並重設 secret。
 - GitHub Actions 的 repo 設定維持 Disabled；本流程不依賴 `.github/workflows`。
 
