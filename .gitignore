@@ -4,3 +4,7 @@ node_modules/
 .env
 .env.*
 .openai/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

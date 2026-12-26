@@ -1,0 +1,3 @@
+# Set locally only if testing scheduled events with Wrangler dev.
+# Production value belongs in a Cloudflare Worker secret, not Git or chat.
+PAGES_DEPLOY_HOOK=""

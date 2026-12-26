@@ -1,22 +1,12 @@
-"""Refresh the checked-in episode snapshot from Moonshot's official SoundOn RSS."""
-import datetime
-import email.utils
-import json
+"""Refresh six episodes from the official RSS, preserving the video snapshot."""
+import datetime as dt
+import importlib.util
 from pathlib import Path
-import urllib.request
-import xml.etree.ElementTree as ET
+import json
 
-FEED = 'https://feeds.soundon.fm/podcasts/8529b16e-4bf3-4470-87e4-c8ec8ddd5c76.xml'
-with urllib.request.urlopen(FEED, timeout=30) as response:
-    root = ET.fromstring(response.read())
-items = sorted(root.findall('./channel/item'), key=lambda item: email.utils.parsedate_to_datetime(item.findtext('pubDate')), reverse=True)
-episodes = []
-for item in items[:3]:
-    published = email.utils.parsedate_to_datetime(item.findtext('pubDate'))
-    seconds = int(item.findtext('{http://www.itunes.com/dtds/podcast-1.0.dtd}duration'))
-    episodes.append({'title': item.findtext('title'), 'url': item.findtext('link'), 'publishedAt': published.date().isoformat(), 'durationMinutes': round(seconds / 60)})
-if len(episodes) < 3:
-    raise ValueError('Expected at least three published episodes; existing snapshot was preserved')
-snapshot = {'source': FEED, 'episodes': episodes}
-Path(__file__).resolve().parents[1].joinpath('src/data/episodes.json').write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n')
-print('Updated three episodes from the official feed. Run npm run build and review the changes.')
+spec = importlib.util.spec_from_file_location('content_update', Path(__file__).with_name('update-content.py'))
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+snapshot = module.podcast_snapshot(module.fetch(module.FEED), dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'))
+module.ROOT.joinpath('src/data/episodes.json').write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n')
+print('Updated six Podcast episodes. Use npm run content:update to also refresh YouTube and Shorts.')
