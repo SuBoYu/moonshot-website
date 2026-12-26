@@ -4,8 +4,16 @@
     "videos": "https://www.youtube.com/@moonshot_official/videos",
     "shorts": "https://www.youtube.com/@moonshot_official/shorts"
   },
-  "checkedAt": "2026-12-25T02:41:18+00:00",
+  "checkedAt": "2026-12-26T00:24:15+00:00",
   "videos": [
+    {
+      "id": "nB1SwRzIs_E",
+      "title": "星艦從雲裡出現的那一刻，我們全看傻了｜德州追星艦 EP2",
+      "url": "https://www.youtube.com/watch?v=nB1SwRzIs_E",
+      "status": "published",
+      "publishedAt": "2026-12-25",
+      "durationSeconds": 826
+    },
     {
       "id": "ZCk2k-eANJA",
       "title": "S2 EP03｜光電碩士如何轉向 AI？Chiao 一路走到 Tesla 的跨領域人生",
@@ -45,14 +53,6 @@
       "status": "published",
       "publishedAt": "2026-03-30",
       "durationSeconds": 2104
-    },
-    {
-      "id": "tZ48SE4s3f8",
-      "title": "EP40 我們回來了：AI 正在重寫創業、財富與人生選擇",
-      "url": "https://www.youtube.com/watch?v=tZ48SE4s3f8",
-      "status": "published",
-      "publishedAt": "2026-03-19",
-      "durationSeconds": 2043
     }
   ],
   "shorts": [
@@ -97,13 +97,5 @@
       "durationSeconds": 70
     }
   ],
-  "upcoming": [
-    {
-      "id": "nB1SwRzIs_E",
-      "title": "星艦從雲裡出現的那一刻，我們全看傻了｜德州追星艦 EP2",
-      "url": "https://www.youtube.com/watch?v=nB1SwRzIs_E",
-      "status": "upcoming",
-      "scheduledAt": "2026-12-25T04:00:00+00:00"
-    }
-  ]
+  "upcoming": []
 }

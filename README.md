@@ -40,7 +40,7 @@ The earlier Sites prototype remains separate and is not automatically synchroniz
 
 ## Latest episodes
 
-The homepage combines the pixel-space hero with a latest-content library for Podcast, long videos and Shorts. `src/data/episodes.json` is a reviewed snapshot of the official SoundOn RSS (resolved from Apple Podcasts show 1682741765). Episode title, date, duration and direct links are real feed metadata. It is not a live browser feed and does not update automatically.
+The homepage combines the pixel-space hero with a latest-content library for Podcast, long videos and Shorts. `src/data/episodes.json` is a reviewed snapshot of the official SoundOn RSS (resolved from Apple Podcasts show 1682741765). Episode title, date, duration and direct links are real feed metadata. It is not a live browser feed. With the Cloudflare schedule configured below, each scheduled build refreshes the official metadata before publishing.
 
 Refresh with `npm run content:update` for Podcast, YouTube and Shorts together, or `npm run episodes:update` for Podcast only. Review the checked-in snapshots, then build. The latest-content library replaces the former rocket-planning feature; upcoming YouTube premieres are displayed separately from published content. See the content-update section below.
 
@@ -90,4 +90,11 @@ The homepage and pixel variant share a content library built from `src/data/epis
 
 Run `npm run content:update`, review the two data snapshots, then `npm test` and `npm run build`. Builds use checked-in metadata and require no network. `npm run episodes:update` refreshes only the six RSS entries. Refreshing public YouTube HTML needs no API key; if YouTube changes its public page structure, owner, or playback availability, the updater fails before replacing the snapshots. Check the official pages and adjust the parser rather than inventing titles or dates. Live view counts are deliberately omitted. Thumbnails load lazily from YouTube; videos open on the official platform without embedded autoplay.
 
-Manual refresh remains the workflow; GitHub Actions is not enabled by this change.
+Manual refresh is available for local review. Scheduled Cloudflare builds use build:cloudflare; GitHub Actions remains disabled.
+
+
+## Cloudflare scheduled content refresh
+
+The cron Worker in `workers/content-sync` requests a Pages Deploy Hook every six hours (`0 */6 * * *`, UTC). Set the Pages build command to `npm run build:cloudflare`, which refreshes official channel metadata before building; no Git commits or GitHub Actions are needed for scheduled refreshes. Every tick starts a build, including unchanged content (four builds/day). Production retains the last successful deployment if fetching or validation fails.
+
+Follow [the setup guide](docs/automatic-content-updates.md), or run `bash scripts/setup-content-sync.sh` after merging this PR. The hook URL is a Worker secret, `PAGES_DEPLOY_HOOK`; never commit it. Cloudflare sign-in, Pages settings and a real hook are required to activate the schedule. The setup guide distinguishes build-request acceptance from a successful deployment.

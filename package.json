@@ -13,6 +13,7 @@
     "episodes:update": "python3 scripts/update-episodes.py",
     "launches:update": "node scripts/update-launches.mjs",
     "test": "node --test scripts/test-*.mjs",
-    "content:update": "python3 scripts/update-content.py"
+    "content:update": "python3 scripts/update-content.py",
+    "build:cloudflare": "npm run content:update && npm run build"
   }
 }
