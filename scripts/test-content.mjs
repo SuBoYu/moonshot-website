@@ -16,10 +16,19 @@ test('invalid playback status and foreign or duplicate URLs fail the build', () 
     const bad = structuredClone(youtube); mutate(bad); assert.throws(() => validateContent(podcast, bad));
   }
 });
-test('titles are escaped and matching audio/video links are associated exactly', () => {
+test('latest published video is featured, and players load only after a user action', () => {
+  const html = renderContent(podcast, youtube);
+  const feature = html.split('content-feature-copy')[1].split('</article>')[0];
+  assert.ok(feature.includes(`data-video-key="${youtube.videos[0].id}"`));
+  assert.ok(!html.includes('<iframe'));
+  assert.ok(html.includes('data-podcast-index="0"'));
+  assert.ok(html.includes('href="#listen" data-podcast-index="0"'));
+});
+test('titles are safely escaped in HTML and embedded data', () => {
   const p = structuredClone(podcast), y = structuredClone(youtube);
-  p.episodes[0].title = '<test & "title">'; y.videos[0].title = p.episodes[0].title;
-  const html = renderContent(p, y); assert.ok(html.includes('&lt;test &amp; &quot;title&quot;&gt;')); assert.ok(!html.includes('<test'));
-  const feature = html.split('content-feature-copy')[1].split('</article>')[0]; assert.ok(feature.includes(y.videos[0].url));
-  y.videos[0].title = 'Different episode'; assert.ok(!renderContent(p, y).split('content-feature-copy')[1].split('</article>')[0].includes('觀看 YouTube'));
+  p.episodes[0].title = '<test & "title">'; y.videos[0].title = '</script><img src=x>';
+  const html = renderContent(p, y);
+  assert.ok(html.includes('&lt;test &amp; &quot;title&quot;&gt;')); assert.ok(!html.includes('<test'));
+  const data = html.match(/<script type="application\/json" id="media-content-data">([\s\S]*?)<\/script>/)[1];
+  assert.equal(JSON.parse(data).videos[0].title, y.videos[0].title); assert.ok(!data.includes('</script>'));
 });
