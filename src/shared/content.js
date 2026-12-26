@@ -73,7 +73,7 @@
     const actions = node('div', 'video-dialog-actions');
     actions.append(link('在 YouTube 觀看', v.url, 'media-secondary'), link('訂閱 Moonshot', 'https://www.youtube.com/@moonshot_official', 'media-primary'));
     // Reviewed links between existing Shorts and their full episode; new unmatched clips browse the library.
-    const related = { VrlmfdVVTdU: 'ZCk2k-eANJA', FrMKIfPjPKg: 'x0s2J8Ravv4', pgqNf7EctnY: 'x0s2J8Ravv4', HiPhQ9Kjs40: 'Ya40FICfDpk', pmgc78twQaA: 'Ya40FICfDpk' };
+    const related = { Vjii61TxPSg: 'nB1SwRzIs_E', VrlmfdVVTdU: 'ZCk2k-eANJA', FrMKIfPjPKg: 'x0s2J8Ravv4', pgqNf7EctnY: 'x0s2J8Ravv4', HiPhQ9Kjs40: 'Ya40FICfDpk', pmgc78twQaA: 'Ya40FICfDpk' };
     const relatedId = short && related[v.id];
     const relatedTrigger = relatedId && document.querySelector(`a[data-video-key="${relatedId}"]`);
     const explore = node('button', 'media-explore', short ? (relatedTrigger ? '看這集完整版' : '繼續看完整影片') : '選一集 Podcast 來聽');
