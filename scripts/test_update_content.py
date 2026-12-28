@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('updater', Path(__file__).with_name('update-content.py'))
@@ -38,6 +39,19 @@ class RefreshTests(unittest.TestCase):
             (root / 'src/data/youtube.json').write_text(json.dumps({'channelId': u.CHANNEL_ID, 'videos': [cached], 'shorts': [], 'upcoming': []}))
             with patch.object(u, 'ROOT', root), patch.object(u, 'fetch', side_effect=response):
                 return u.youtube_snapshot(video_listing or listing(ids), listing([SHORT], True), 'checked')
+
+    def test_redirect_loop_for_known_listed_video_reuses_verified_cache(self):
+        def response(url):
+            id = url.split('v=')[1]
+            if id == IDS[2]:
+                raise urllib.error.HTTPError(url, 302, 'redirect loop', {}, None)
+            return player(id)
+        result = self.run_listing(response)
+        self.assertIn(IDS[2], [record['id'] for record in result['videos']])
+
+    def test_http_not_found_never_reuses_cache(self):
+        with self.assertRaisesRegex(ValueError, 'YouTube rejected video'):
+            self.run_listing(lambda url: (_ for _ in ()).throw(urllib.error.HTTPError(url, 404, 'Not Found', {}, None)))
 
     def test_real_owner_mismatch_never_reuses_cache(self):
         with self.assertRaisesRegex(ValueError, 'Unexpected owner'):

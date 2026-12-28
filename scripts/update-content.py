@@ -77,7 +77,9 @@ def video_metadata(video_id, short=False):
     try:
         text = fetch('https://www.youtube.com/watch?v=' + video_id)
     except urllib.error.HTTPError as error:
-        if error.code == 429 or error.code >= 500:
+        # urllib raises a 30x HTTPError after exhausting redirect handling.
+        # This is a failed metadata request, not evidence that a video was removed.
+        if error.code in (301, 302, 303, 307, 308, 429) or error.code >= 500:
             raise MetadataUnavailable('Temporary YouTube HTTP response for ' + video_id) from error
         raise ValueError('YouTube rejected video ' + video_id) from error
     except (urllib.error.URLError, TimeoutError):
