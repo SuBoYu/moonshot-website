@@ -12,7 +12,7 @@ Cloudflare Worker 每 6 小時呼叫 Pages Deploy Hook。Pages 從 main 取出�
 
 ## 目前完成狀態
 
-程式、排程設定、測試與操作精靈均已備妥；本機尚未登入 Cloudflare，Deploy Hook 尚未提供，因此雲端排程尚未啟用。完成下列一次性設定才會生效。
+Pages 建置與排程 Worker 已於 2026/12/26 完成設定。2026/12/28 查明排程請求因執行環境相容設定失敗：`redirect: "error"` 需要 `fetch_redirect_error`，但原本相容日期未預設啟用。修正保留原相容日期並明確加入此旗標；已有 Worker 的專案需重新部署 Worker 才會套用，僅合併網站 PR 不會更新 Worker。
 
 ## 操作方式 A：執行互動精靈（推薦）
 
@@ -79,6 +79,7 @@ npx wrangler secret put PAGES_DEPLOY_HOOK
 
 - 暫停排程：將 `wrangler.jsonc` 的 `triggers.crons` 改成空陣列並重新部署。只刪除 Dashboard 的 cron 可能被下次部署加回。
 - 若要完全恢復人工快照：另將 Pages build command 改回 `npm run build`。Cloudflare Pages 可將網站回復至已成功的舊部署。
+- 排程有執行但只顯示 `Pages deploy hook request failed`、Pages 沒有新建置：確認部署中的 Worker 包含 `fetch_redirect_error` 相容旗標。可先執行 `npm test --prefix workers/content-sync`，測試會在 Cloudflare 本機執行環境驗證真正的請求選項，再重新部署 Worker。不要只用 Node 直接呼叫 Hook 判斷排程正常。
 - Hook HTTP 4xx：在 Pages 重建 Hook 並重新設定 Worker secret。Hook 5xx／連線失敗：看 Worker log，下一個排程會再嘗試；不會自動重試同一次請求而製造多筆建置。
 - Worker 成功但網站不更新：先確認 Pages build command、main 分支、Pages build log 與成功部署狀態。不要只看 Worker 的成功 log。
 - YouTube 個別影片暫時缺資料：先查看 `Reusing previously verified metadata` 警告及影片 ID；符合上面的嚴格條件才會沿用。新影片無法核對／整個頻道無法存取／頁面結構改變時，`content:update` 仍會中止；修正來源解析後重建。不要在失敗時把空清單或未公開影片發布到正式站。
@@ -91,3 +92,5 @@ npx wrangler secret put PAGES_DEPLOY_HOOK
 - [Cloudflare Pages Deploy Hooks](https://developers.cloudflare.com/pages/configuration/deploy-hooks/)：建立 Hook 與 POST 觸發建置。
 - [Cloudflare Pages Build Configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)：build command 及非零結束碼使建置失敗。
 - [Cloudflare Pages Limits](https://developers.cloudflare.com/pages/platform/limits/)：建置額度。
+
+- [Cloudflare fetch redirect 相容旗標](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch)：舊相容日期需明確啟用 `fetch_redirect_error`。
